@@ -18,8 +18,10 @@ from memory import (
 )
 
 from permissions import request_permission
+from error_handler import log_error
+import sqlite3
 
-VERSION = "0.7"
+VERSION = "0.8"
 
 
 def show_welcome():
@@ -193,13 +195,40 @@ def process_command(command, memory):
 
 
 def main():
-    memory = load_memory()
+    try:
+        memory = load_memory()
+    except sqlite3.Error as error:
+        log_error(error, "main", "database_startup", "CRITICAL")
+        print("JARVIS veritabanına erişemedi. Sistem güvenli şekilde durduruldu.")
+        return
+    except Exception as error:
+        log_error(error, "main", "startup", "CRITICAL")
+        print("JARVIS başlatılamadı. Hata günlüğünü kontrol edin.")
+        return
+
     show_welcome()
 
     running = True
     while running:
-        command = input("\nSen: ")
-        running = process_command(command, memory)
+        try:
+            command = input("\nSen: ")
+            running = process_command(command, memory)
+
+        except KeyboardInterrupt:
+            print("\nKapatma isteği alındı.")
+            break
+
+        except EOFError:
+            print("\nGiriş sona erdi.")
+            break
+
+        except sqlite3.Error as error:
+            log_error(error, "main", "database_operation", "ERROR")
+            print("Veritabanı işlemi başarısız oldu. Hata kaydedildi.")
+
+        except Exception as error:
+            log_error(error, "main", "command_processing", "ERROR")
+            print("Beklenmeyen bir hata oluştu. Ayrıntılar hata günlüğüne kaydedildi.")
 
     print("JARVIS kapatılıyor.")
 
