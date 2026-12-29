@@ -24,28 +24,22 @@ CRITERIA = (
 
 def initialize_evaluator():
     AGENT_DIR.mkdir(parents=True, exist_ok=True)
-
     if not EVALUATION_FILE.exists():
         EVALUATION_FILE.write_text(
             json.dumps({"evaluations": []}, ensure_ascii=False, indent=4),
             encoding="utf-8",
         )
-
     return True
 
 
 def load_evaluations():
     initialize_evaluator()
-
     try:
         data = json.loads(EVALUATION_FILE.read_text(encoding="utf-8"))
         evaluations = data.get("evaluations")
-
         if not isinstance(evaluations, list):
             raise ValueError("Değerlendirme kayıt biçimi geçersiz.")
-
         return evaluations
-
     except (OSError, json.JSONDecodeError, ValueError) as error:
         raise RuntimeError(
             f"Değerlendirmeler yüklenemedi: {error}"
@@ -57,22 +51,24 @@ def save_evaluations(evaluations):
         raise ValueError("Değerlendirme listesi geçersiz.")
 
     initialize_evaluator()
-
     temporary_file = EVALUATION_FILE.with_suffix(".tmp")
-
     temporary_file.write_text(
         json.dumps({"evaluations": evaluations}, ensure_ascii=False, indent=4),
         encoding="utf-8",
     )
-
     temporary_file.replace(EVALUATION_FILE)
 
 
-def evaluate_task(task_id, scores, strengths=None, weaknesses=None, notes=""):
-    """
-    Tamamlanmış görevi beş ölçütte değerlendirir.
-    Her ölçüt 0-100 arasında puanlanır.
-    """
+def evaluate_task(
+    task_id,
+    scores,
+    strengths=None,
+    weaknesses=None,
+    notes="",
+    reviewer_agent_id=None,
+    evaluation_method="manual",
+):
+    """Tamamlanmış görevi beş ölçütte değerlendirir."""
 
     task = get_task(task_id)
 
@@ -96,24 +92,40 @@ def evaluate_task(task_id, scores, strengths=None, weaknesses=None, notes=""):
 
     for criterion in CRITERIA:
         value = scores[criterion]
-
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             return {
                 "success": False,
                 "message": f"{criterion} puanı sayısal olmalıdır.",
             }
-
         if not 0 <= value <= 100:
             return {
                 "success": False,
                 "message": f"{criterion} puanı 0-100 arasında olmalıdır.",
             }
 
-    if strengths is not None and not isinstance(strengths, list):
-        return {"success": False, "message": "Güçlü yönler liste olmalıdır."}
+    for field_name, value in (
+        ("Güçlü yönler", strengths),
+        ("Zayıf yönler", weaknesses),
+    ):
+        if value is not None:
+            if not isinstance(value, list) or not all(
+                isinstance(item, str) for item in value
+            ):
+                return {
+                    "success": False,
+                    "message": f"{field_name} metinlerden oluşan liste olmalıdır.",
+                }
 
-    if weaknesses is not None and not isinstance(weaknesses, list):
-        return {"success": False, "message": "Zayıf yönler liste olmalıdır."}
+    if not isinstance(notes, str):
+        return {"success": False, "message": "Notlar metin olmalıdır."}
+
+    if reviewer_agent_id is not None and (
+        not isinstance(reviewer_agent_id, str) or not reviewer_agent_id.strip()
+    ):
+        return {"success": False, "message": "Hakem ajan kimliği geçersiz."}
+
+    if evaluation_method not in ("manual", "model"):
+        return {"success": False, "message": "Değerlendirme yöntemi geçersiz."}
 
     normalized_scores = {
         criterion: round(scores[criterion], 2)
@@ -128,6 +140,8 @@ def evaluate_task(task_id, scores, strengths=None, weaknesses=None, notes=""):
         "id": "eval_" + uuid.uuid4().hex[:12],
         "task_id": task_id,
         "agent_id": task.get("assigned_agent"),
+        "reviewer_agent_id": reviewer_agent_id,
+        "evaluation_method": evaluation_method,
         "scores": normalized_scores,
         "overall_score": overall_score,
         "strengths": strengths or [],
@@ -147,13 +161,19 @@ def evaluate_task(task_id, scores, strengths=None, weaknesses=None, notes=""):
     }
 
 
-def list_evaluations(agent_id=None):
+def list_evaluations(agent_id=None, reviewer_agent_id=None):
     evaluations = load_evaluations()
 
-    if agent_id is None:
-        return evaluations
+    if agent_id is not None:
+        evaluations = [
+            item for item in evaluations
+            if item.get("agent_id") == agent_id
+        ]
 
-    return [
-        item for item in evaluations
-        if item.get("agent_id") == agent_id
-    ]
+    if reviewer_agent_id is not None:
+        evaluations = [
+            item for item in evaluations
+            if item.get("reviewer_agent_id") == reviewer_agent_id
+        ]
+
+    return evaluations
