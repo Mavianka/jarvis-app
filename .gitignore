@@ -6,3 +6,6 @@ jarvis_memory.db
 
 logs/
 .env
+
+# JARVIS collaboration database
+collaboration.db

@@ -39,11 +39,14 @@ class TestDataStore(unittest.TestCase):
                 ("agent_test", "Test Agent", "testing", "2026-12-30")
             )
 
-        with self.store.connect() as connection:
+        connection = self.store.connect()
+        try:
             row = connection.execute(
                 "SELECT name FROM agents WHERE agent_id = ?",
                 ("agent_test",)
             ).fetchone()
+        finally:
+            connection.close()
 
         self.assertEqual(row["name"], "Test Agent")
 
@@ -58,11 +61,14 @@ class TestDataStore(unittest.TestCase):
                 )
                 raise RuntimeError("Test rollback")
 
-        with self.store.connect() as connection:
+        connection = self.store.connect()
+        try:
             row = connection.execute(
                 "SELECT agent_id FROM agents WHERE agent_id = ?",
                 ("agent_rollback",)
             ).fetchone()
+        finally:
+            connection.close()
 
         self.assertIsNone(row)
 

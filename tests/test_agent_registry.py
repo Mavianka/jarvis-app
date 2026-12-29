@@ -44,11 +44,14 @@ class TestAgentRegistry(unittest.TestCase):
         self.assertTrue(result["success"])
         self.assertEqual(result["count"], 1)
 
-        with self.store.connect() as connection:
+        connection = self.store.connect()
+        try:
             row = connection.execute(
                 "SELECT * FROM agents WHERE agent_id = ?",
                 ("agent_test",)
             ).fetchone()
+        finally:
+            connection.close()
 
         self.assertEqual(row["name"], "Test Agent")
         metadata = json.loads(row["metadata"])
@@ -59,10 +62,13 @@ class TestAgentRegistry(unittest.TestCase):
         sync_registry(self.registry, self.store)
         sync_registry(self.registry, self.store)
 
-        with self.store.connect() as connection:
+        connection = self.store.connect()
+        try:
             count = connection.execute(
                 "SELECT COUNT(*) FROM agents"
             ).fetchone()[0]
+        finally:
+            connection.close()
 
         self.assertEqual(count, 1)
 
@@ -78,10 +84,13 @@ class TestAgentRegistry(unittest.TestCase):
         with self.assertRaises(ValueError):
             sync_registry(self.registry, self.store)
 
-        with self.store.connect() as connection:
+        connection = self.store.connect()
+        try:
             count = connection.execute(
                 "SELECT COUNT(*) FROM agents"
             ).fetchone()[0]
+        finally:
+            connection.close()
 
         self.assertEqual(count, 0)
 

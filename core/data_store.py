@@ -141,7 +141,8 @@ class DataStore:
         return connection
 
     def initialize(self):
-        with self.connect() as connection:
+        connection = self.connect()
+        try:
             connection.executescript(SCHEMA)
             row = connection.execute(
                 "SELECT version FROM schema_version LIMIT 1"
@@ -157,6 +158,10 @@ class DataStore:
                     "Desteklenmeyen veritabani sema surumu."
                 )
 
+            connection.commit()
+        finally:
+            connection.close()
+
     @contextmanager
     def transaction(self):
         connection = self.connect()
@@ -171,7 +176,8 @@ class DataStore:
             connection.close()
 
     def health_check(self):
-        with self.connect() as connection:
+        connection = self.connect()
+        try:
             result = connection.execute(
                 "PRAGMA integrity_check"
             ).fetchone()[0]
@@ -185,9 +191,11 @@ class DataStore:
                 "WHERE type = 'table' ORDER BY name"
             ).fetchall()
 
-        return {
-            "healthy": result == "ok",
-            "integrity": result,
-            "schema_version": version,
-            "tables": [row["name"] for row in tables]
-        }
+            return {
+                "healthy": result == "ok",
+                "integrity": result,
+                "schema_version": version,
+                "tables": [row["name"] for row in tables]
+            }
+        finally:
+            connection.close()
