@@ -1,3 +1,15 @@
 {
-    "tasks": []
+    "tasks": [
+        {
+            "id": "task_428287aa3ea4",
+            "title": "Hipotez ve kanıt arasındaki fark",
+            "description": "Bilimsel araştırmada hipotez ile kanıt arasındaki farkı üç kısa maddeyle açıkla. Her maddeyi açık ve doğru biçimde ifade et.",
+            "specialty": "araştırma",
+            "status": "completed",
+            "assigned_agent": "agent_0001",
+            "result": "### 1. Araştırma Problemi\nBilimsel metodolojide sıklıkla birbirine karıştırılan veya hiyerarşik ilişkisi yanlış anlaşılan \"hipotez\" ve \"kanıt\" kavramları arasındaki anlamsal, işlevsel ve yöntemsel farkların netleştirilmesi.\n\n---\n\n### 2. Analiz\nBilim felsefesi ve araştırma yöntemleri çerçevesinde iki kavram şu eksenlerde incelenmiştir:\n- **Ontolojik statü:** Hipotez bir iddia/önerme iken, kanıt gözlemsel/deneysel bir veridir.\n- **Süreçteki rolü:** Biri araştırmayı başlatan ve yönlendiren sorgulama aracı, diğeri bu sorgulamayı karara bağlayan dayanak noktasıdır.\n- **Doğrulanabilirlik:** Hipotez olasılık bildirir; kanıt ise yöntem hatası yoksa olgusal gerçekliğe işaret eder.\n\n---\n\n### 3. Bulgular (Üç Temel Fark)\n\n1. **Mahiyet ve Statü:** Hipotez, olaylar veya olgular arasındaki ilişkiyi açıklamak üzere ileri sürülen, henüz doğrulanmamış **test edilebilir bir varsayım/tahmindir**; kanıt ise sistematik gözlem, deney veya ölçüm sonucu elde edilen **somut, olgusal veridir**.\n2. **Süreçteki Konum:** Hipotez araştırmanın **başlangıcında** soruyu yapılandırmak ve incelemeyi yönlendirmek için kurulur; kanıt ise hipotezin geçerliliğini test etmek amacıyla araştırma **sürecinde ve sonunda** toplanır.\n3. **İşlev ve Hüküm:** Hipotez sınanan taraftır (yanlışlanabilir veya desteklenebilir); kanıt ise hipotezin kabul edilmesini, revize edilmesini ya da reddedilmesini sağlayan **belirleyici dayanaktır**.\n\n---\n\n### 4. Çelişkiler ve Eksikler\n- **Kavram karmaşası:** Popüler kullanımda \"hipotez\" terimi çoğu zaman kanıtsız spekülasyonla, \"kanıt\" ise mutlak/değişmez gerçeklikle (matematiksel ispatla) karıştırılmaktadır.\n- **Yöntemsel sınır:** Kanıtlar nesnel olgulara dayansa da yorumlanmaları kuramsal çerçeveden (teori yüklülük) etkilenebilir; hatalı ölçüm veya yanlı örneklem, yanıltıcı kanıtlar üretebilir.\n\n---\n\n### 5. Alternatif Açıklamalar\n- **Bayesçi Yaklaşım:** Hipotez ile kanıt arasındaki sınır tamamen ayrık bir ikilik yerine döngüsel bir güncelleme süreci olarak görülebilir; toplanan her yeni kanıt, hipotezin olasılık değerini dinamik olarak yeniden belirler.\n- **Falsifikasyonizm (Popper):** Kanıtlar bir hipotezi asla nihai olarak \"ispatlayamaz\", yalnızca geçici olarak destekleyebilir veya kesin olarak \"yanlışlayabilir\".\n\n---\n\n### 6. Sonuç ve Önerilen Araştırma Adımları\nHipotez araştırmanın pusulası, kanıt ise arazinin kendisidir; hipotez olmadan kanıt toplanamaz, kanıt olmadan da hipotez doğrulanamaz.\n\n**Önerilen Araştırma Adımları:**\n1. Karl Popper'ın yanlışlanabilirlik ilkesi ile hipotez-kanıt asimetrisini incelemek.\n2. Kanıt hiyerarşisi (nitel veri, nicel deney, meta-analiz) üzerinden kanıtın gücünü derecelendiren metodolojileri araştırmak.",
+            "created_at": "2026-12-29T20:22:37.891220+00:00",
+            "updated_at": "2026-12-29T20:23:36.917861+00:00"
+        }
+    ]
 }
