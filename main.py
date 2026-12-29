@@ -9,39 +9,41 @@ from memory import (
     complete_task,
     search_notes,
     search_tasks,
-    show_categories
+    show_categories,
+    show_upcoming_tasks
 )
 
 from permissions import request_permission
 
-VERSION = "0.5"
+VERSION = "0.6"
 
 
 def show_welcome():
-    print("=" * 40)
+    print("=" * 45)
     print("       JARVIS KİŞİSEL ASİSTAN")
     print("          Sürüm", VERSION)
-    print("=" * 40)
-    print("Sistem hazır.")
-    print("Yardım için: yardim")
-    print("Hafıza için: hafiza")
-    print("Görev ekle: gorev ekle: metin | kategori")
+    print("=" * 45)
+    print("Yardım: yardim")
+    print("Hafıza: hafiza")
     print("Not ekle: not ekle: metin | kategori")
     print("Not ara: not ara: kelime")
+    print("Görev ekle: gorev ekle: metin | kategori | tarih | oncelik")
+    print("Görevleri listele: gorevler")
+    print("Bekleyenler: bekleyenler")
+    print("Tamamlananlar: tamamlananlar")
+    print("Yaklaşanlar: yaklasanlar")
     print("Görev ara: gorev ara: kelime")
     print("Kategoriler: kategori listele")
-    print("Çıkış için: cikis")
-    print("=" * 40)
+    print("Çıkış: cikis")
+    print("=" * 45)
 
 
 def split_content(text):
-    parts = text.split("|", 1)
+    parts = text.split("|")
     content = parts[0].strip()
     category = parts[1].strip() if len(parts) > 1 else "genel"
-
     if not category:
         category = "genel"
-
     return content, category
 
 
@@ -64,7 +66,6 @@ def process_command(command, memory):
 
     elif lower.startswith("not ekle:"):
         content, category = split_content(command[len("not ekle:"):])
-
         if content and request_permission("add_note"):
             add_note(memory, content, category)
             print("Not kaydedildi. Kategori:", category)
@@ -72,17 +73,28 @@ def process_command(command, memory):
             print("Not metni boş olamaz.")
 
     elif lower.startswith("gorev ekle:"):
-        content, category = split_content(command[len("gorev ekle:"):])
+        parts = command[len("gorev ekle:"):].split("|")
+        task = parts[0].strip()
+        category = parts[1].strip() if len(parts) > 1 else "genel"
+        due_date = parts[2].strip() if len(parts) > 2 else None
+        priority = parts[3].strip().lower() if len(parts) > 3 else "normal"
 
-        if content and request_permission("add_task"):
-            add_task(memory, content, category)
-            print("Görev kaydedildi. Kategori:", category)
-        elif not content:
+        if not category:
+            category = "genel"
+        if not due_date:
+            due_date = None
+
+        if not task:
             print("Görev metni boş olamaz.")
+        elif request_permission("add_task"):
+            if add_task(memory, task, category, due_date, priority):
+                print("Görev kaydedildi.")
+                print("Kategori:", category)
+                print("Son tarih:", due_date or "Belirtilmedi")
+                print("Öncelik:", priority)
 
     elif lower.startswith("not ara:"):
         keyword = command[len("not ara:"):].strip()
-
         if keyword and request_permission("search_notes"):
             search_notes(memory, keyword)
         else:
@@ -90,7 +102,6 @@ def process_command(command, memory):
 
     elif lower.startswith("gorev ara:"):
         keyword = command[len("gorev ara:"):].strip()
-
         if keyword and request_permission("search_tasks"):
             search_tasks(memory, keyword)
         else:
@@ -104,13 +115,23 @@ def process_command(command, memory):
         if request_permission("read_tasks"):
             show_tasks(memory)
 
+    elif lower == "bekleyenler":
+        if request_permission("read_tasks"):
+            show_tasks(memory, "pending")
+
+    elif lower == "tamamlananlar":
+        if request_permission("read_tasks"):
+            show_tasks(memory, "completed")
+
+    elif lower == "yaklasanlar":
+        if request_permission("read_upcoming_tasks"):
+            show_upcoming_tasks(memory)
+
     elif lower.startswith("tamamla:"):
         try:
             number = int(command.split(":", 1)[1].strip())
-
             if request_permission("complete_task"):
                 complete_task(memory, number)
-
         except ValueError:
             print("Geçerli bir görev numarası yaz.")
 
@@ -118,7 +139,7 @@ def process_command(command, memory):
         return False
 
     else:
-        print("Bu komutu henüz tanımıyorum.")
+        print("Bu komutu henüz tanımıyorum. yardim yazabilirsin.")
 
     return True
 
@@ -128,7 +149,6 @@ def main():
     show_welcome()
 
     running = True
-
     while running:
         command = input("\nSen: ")
         running = process_command(command, memory)

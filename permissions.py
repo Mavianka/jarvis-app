@@ -5,15 +5,20 @@ ACTIONS = {
     "search_notes": "A",
     "search_tasks": "A",
     "list_categories": "A",
+    "read_upcoming_tasks": "A",
+
     "add_task": "B",
     "add_note": "B",
     "complete_task": "B",
+
     "modify_calendar": "C",
     "send_message": "C",
     "send_email": "C",
+
     "delete_file": "D",
     "make_purchase": "D",
     "change_security_settings": "D",
+
     "unauthorized_access": "E",
     "steal_data": "E",
     "bypass_security": "E"

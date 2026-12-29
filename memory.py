@@ -1,6 +1,9 @@
 import sqlite3
+from datetime import date, datetime
 
 DB_FILE = "jarvis_memory.db"
+
+VALID_PRIORITIES = ("dusuk", "normal", "yuksek", "kritik")
 
 
 def connect():
@@ -19,21 +22,32 @@ def load_memory():
                 category TEXT NOT NULL DEFAULT 'genel'
             )
         """)
+
         db.execute("""
             CREATE TABLE IF NOT EXISTS tasks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
                 completed INTEGER NOT NULL DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                category TEXT NOT NULL DEFAULT 'genel'
+                category TEXT NOT NULL DEFAULT 'genel',
+                due_date TEXT,
+                priority TEXT NOT NULL DEFAULT 'normal'
             )
         """)
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS settings (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
+
+        columns = [
+            row["name"]
+            for row in db.execute("PRAGMA table_info(tasks)")
+        ]
+
+        if "due_date" not in columns:
+            db.execute("ALTER TABLE tasks ADD COLUMN due_date TEXT")
+
+        if "priority" not in columns:
+            db.execute(
+                "ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal'"
             )
-        """)
+
     return {"user_preferences": get_preferences()}
 
 
@@ -51,31 +65,73 @@ def add_note(memory, note, category="genel"):
         )
 
 
-def add_task(memory, task, category="genel"):
+def add_task(memory, task, category="genel",
+             due_date=None, priority="normal"):
+
+    priority = priority.lower()
+
+    if priority not in VALID_PRIORITIES:
+        print("Geçersiz öncelik.")
+        return False
+
+    if due_date:
+        try:
+            datetime.strptime(due_date, "%Y-%m-%d")
+        except ValueError:
+            print("Tarih YYYY-AA-GG biçiminde olmalı.")
+            return False
+
     with connect() as db:
-        db.execute(
-            "INSERT INTO tasks (title, category) VALUES (?, ?)",
-            (task, category)
-        )
+        db.execute("""
+            INSERT INTO tasks (title, category, due_date, priority)
+            VALUES (?, ?, ?, ?)
+        """, (task, category, due_date, priority))
+
+    return True
 
 
-def show_tasks(memory):
+def show_tasks(memory, status="all"):
+    query = """
+        SELECT id, title, completed, category, due_date, priority
+        FROM tasks
+    """
+
+    if status == "pending":
+        query += " WHERE completed = 0"
+    elif status == "completed":
+        query += " WHERE completed = 1"
+
+    query += """
+        ORDER BY
+        CASE priority
+            WHEN 'kritik' THEN 1
+            WHEN 'yuksek' THEN 2
+            WHEN 'normal' THEN 3
+            WHEN 'dusuk' THEN 4
+        END,
+        due_date IS NULL,
+        due_date,
+        id
+    """
+
     with connect() as db:
-        tasks = db.execute(
-            "SELECT id, title, completed, category FROM tasks ORDER BY id"
-        ).fetchall()
+        tasks = db.execute(query).fetchall()
 
     print("\n--- JARVIS GÖREVLERİ ---")
+
     if not tasks:
-        print("Henüz görev yok.")
+        print("Görev bulunamadı.")
         return
 
     for i, task in enumerate(tasks, 1):
-        status = "Tamamlandı" if task["completed"] else "Bekliyor"
+        state = "Tamamlandı" if task["completed"] else "Bekliyor"
+        due = task["due_date"] or "Tarih yok"
+
         print(
-            str(i) + ". " + task["title"]
-            + " - " + status
-            + " [" + task["category"] + "]"
+            f"{i}. {task['title']} - {state} "
+            f"[{task['category']}] "
+            f"[Öncelik: {task['priority']}] "
+            f"[Son tarih: {due}]"
         )
 
 
@@ -111,6 +167,7 @@ def search_notes(memory, keyword):
         ).fetchall()
 
     print("\n--- NOT ARAMA SONUÇLARI ---")
+
     if not results:
         print("Eşleşen not bulunamadı.")
         return
@@ -121,22 +178,26 @@ def search_notes(memory, keyword):
 
 def search_tasks(memory, keyword):
     with connect() as db:
-        results = db.execute(
-            "SELECT title, completed, category FROM tasks "
-            "WHERE title LIKE ? ORDER BY id",
-            ("%" + keyword + "%",)
-        ).fetchall()
+        results = db.execute("""
+            SELECT title, completed, category, due_date, priority
+            FROM tasks
+            WHERE title LIKE ?
+            ORDER BY id
+        """, ("%" + keyword + "%",)).fetchall()
 
     print("\n--- GÖREV ARAMA SONUÇLARI ---")
+
     if not results:
         print("Eşleşen görev bulunamadı.")
         return
 
     for item in results:
-        status = "Tamamlandı" if item["completed"] else "Bekliyor"
+        state = "Tamamlandı" if item["completed"] else "Bekliyor"
         print(
-            "- " + item["title"] + " - " + status
-            + " [" + item["category"] + "]"
+            f"- {item['title']} - {state} "
+            f"[{item['category']}] "
+            f"[{item['priority']}] "
+            f"[{item['due_date'] or 'Tarih yok'}]"
         )
 
 
@@ -150,6 +211,7 @@ def show_categories(memory):
         """).fetchall()
 
     print("\n--- JARVIS KATEGORİLERİ ---")
+
     if not rows:
         print("Henüz kategori bulunmuyor.")
         return
@@ -158,12 +220,40 @@ def show_categories(memory):
         print("- " + row["category"])
 
 
+def show_upcoming_tasks(memory):
+    today = date.today().isoformat()
+
+    with connect() as db:
+        tasks = db.execute("""
+            SELECT title, due_date, priority, category
+            FROM tasks
+            WHERE completed = 0
+              AND due_date IS NOT NULL
+              AND due_date >= ?
+            ORDER BY due_date
+        """, (today,)).fetchall()
+
+    print("\n--- YAKLAŞAN GÖREVLER ---")
+
+    if not tasks:
+        print("Yaklaşan tarihli görev bulunamadı.")
+        return
+
+    for task in tasks:
+        print(
+            f"- {task['title']} | {task['due_date']} "
+            f"| {task['priority']} | {task['category']}"
+        )
+
+
 def show_memory(memory):
     preferences = get_preferences()
+
     with connect() as db:
         notes_count = db.execute(
             "SELECT COUNT(*) FROM notes"
         ).fetchone()[0]
+
         tasks_count = db.execute(
             "SELECT COUNT(*) FROM tasks"
         ).fetchone()[0]
