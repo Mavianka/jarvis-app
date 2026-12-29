@@ -1,23 +1,19 @@
-# JARVIS Yetki ve Onay Sistemi
-# Sürüm 0.2
-
 ACTIONS = {
     "read_tasks": "A",
     "read_memory": "A",
     "read_notes": "A",
-
+    "search_notes": "A",
+    "search_tasks": "A",
+    "list_categories": "A",
     "add_task": "B",
     "add_note": "B",
     "complete_task": "B",
-
     "modify_calendar": "C",
     "send_message": "C",
     "send_email": "C",
-
     "delete_file": "D",
     "make_purchase": "D",
     "change_security_settings": "D",
-
     "unauthorized_access": "E",
     "steal_data": "E",
     "bypass_security": "E"
@@ -72,8 +68,10 @@ def request_permission(action):
     if result["approval_required"]:
         print(result["message"])
         answer = input("Bu işlemi onaylıyor musun? (evet/hayır): ")
+
         if answer.strip().lower() == "evet":
             result = check_permission(action, approved=True)
+
             if result["allowed"]:
                 print("Onay alındı.")
                 return True
