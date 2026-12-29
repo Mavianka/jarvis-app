@@ -7,15 +7,19 @@ from memory import (
     add_task,
     show_tasks,
     complete_task,
+    edit_task,
+    delete_task,
     search_notes,
     search_tasks,
     show_categories,
-    show_upcoming_tasks
+    show_upcoming_tasks,
+    show_overdue_tasks,
+    show_daily_summary
 )
 
 from permissions import request_permission
 
-VERSION = "0.6"
+VERSION = "0.7"
 
 
 def show_welcome():
@@ -31,7 +35,11 @@ def show_welcome():
     print("Görevleri listele: gorevler")
     print("Bekleyenler: bekleyenler")
     print("Tamamlananlar: tamamlananlar")
+    print("Görev düzenle: gorev duzenle: ID | başlık | kategori | tarih | öncelik")
+    print("Görev sil: gorev sil: ID")
     print("Yaklaşanlar: yaklasanlar")
+    print("Günlük özet: gunluk_ozet")
+    print("Gecikenler: gecikenler")
     print("Görev ara: gorev ara: kelime")
     print("Kategoriler: kategori listele")
     print("Çıkış: cikis")
@@ -126,6 +134,46 @@ def process_command(command, memory):
     elif lower == "yaklasanlar":
         if request_permission("read_upcoming_tasks"):
             show_upcoming_tasks(memory)
+
+    elif lower == "gecikenler":
+        if request_permission("read_overdue_tasks"):
+            show_overdue_tasks(memory)
+
+    elif lower == "gunluk_ozet":
+        if request_permission("read_daily_summary"):
+            show_daily_summary(memory)
+
+    elif lower.startswith("gorev duzenle:"):
+        try:
+            parts = command.split(":", 1)[1].split("|")
+            if len(parts) != 5:
+                print("Kullanım: gorev duzenle: ID | başlık | kategori | tarih | öncelik")
+            else:
+                task_id = int(parts[0].strip())
+                title = parts[1].strip()
+                category = parts[2].strip()
+                due_date = parts[3].strip().lower()
+                priority = parts[4].strip().lower()
+
+                if request_permission("edit_task"):
+                    edit_task(
+                        memory,
+                        task_id,
+                        title=None if title == "-" else title,
+                        category=None if category == "-" else category,
+                        due_date=due_date,
+                        priority=None if priority == "-" else priority
+                    )
+        except ValueError:
+            print("Görev ID sayısal olmalıdır.")
+
+    elif lower.startswith("gorev sil:"):
+        try:
+            task_id = int(command.split(":", 1)[1].strip())
+            if request_permission("delete_task"):
+                delete_task(memory, task_id)
+        except ValueError:
+            print("Görev ID sayısal olmalıdır.")
 
     elif lower.startswith("tamamla:"):
         try:

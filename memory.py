@@ -90,6 +90,7 @@ def add_task(memory, task, category="genel",
     return True
 
 
+
 def show_tasks(memory, status="all"):
     query = """
         SELECT id, title, completed, category, due_date, priority
@@ -123,39 +124,118 @@ def show_tasks(memory, status="all"):
         print("Görev bulunamadı.")
         return
 
-    for i, task in enumerate(tasks, 1):
+    for task in tasks:
         state = "Tamamlandı" if task["completed"] else "Bekliyor"
         due = task["due_date"] or "Tarih yok"
-
         print(
-            f"{i}. {task['title']} - {state} "
+            f"ID: {task['id']} | {task['title']} - {state} "
             f"[{task['category']}] "
             f"[Öncelik: {task['priority']}] "
             f"[Son tarih: {due}]"
         )
 
 
-def complete_task(memory, number):
-    if number < 1:
-        print("Geçersiz görev numarası.")
+def complete_task(memory, task_id):
+    if task_id < 1:
+        print("Geçersiz görev ID.")
         return
 
     with connect() as db:
         task = db.execute(
-            "SELECT id FROM tasks ORDER BY id LIMIT 1 OFFSET ?",
-            (number - 1,)
+            "SELECT id FROM tasks WHERE id = ?",
+            (task_id,)
         ).fetchone()
 
         if task is None:
-            print("Geçersiz görev numarası.")
+            print("Bu ID ile görev bulunamadı.")
             return
 
         db.execute(
             "UPDATE tasks SET completed = 1 WHERE id = ?",
-            (task["id"],)
+            (task_id,)
         )
 
     print("Görev tamamlandı olarak işaretlendi.")
+
+
+def edit_task(memory, task_id, title=None,
+              category=None, due_date="-", priority=None):
+
+    if title is not None and not title.strip():
+        print("Görev başlığı boş olamaz.")
+        return False
+
+    if due_date == "yok":
+        due_date = None
+    elif due_date != "-" and due_date:
+        try:
+            datetime.strptime(due_date, "%Y-%m-%d")
+        except ValueError:
+            print("Tarih YYYY-AA-GG biçiminde olmalı.")
+            return False
+
+    if priority is not None:
+        priority = priority.lower()
+        if priority not in VALID_PRIORITIES:
+            print("Geçersiz öncelik.")
+            return False
+
+    with connect() as db:
+        task = db.execute(
+            "SELECT id FROM tasks WHERE id = ?",
+            (task_id,)
+        ).fetchone()
+
+        if task is None:
+            print("Bu ID ile görev bulunamadı.")
+            return False
+
+        if title is not None:
+            db.execute(
+                "UPDATE tasks SET title = ? WHERE id = ?",
+                (title.strip(), task_id)
+            )
+
+        if category is not None:
+            db.execute(
+                "UPDATE tasks SET category = ? WHERE id = ?",
+                (category.strip() or "genel", task_id)
+            )
+
+        if due_date != "-":
+            db.execute(
+                "UPDATE tasks SET due_date = ? WHERE id = ?",
+                (due_date or None, task_id)
+            )
+
+        if priority is not None:
+            db.execute(
+                "UPDATE tasks SET priority = ? WHERE id = ?",
+                (priority, task_id)
+            )
+
+    print("Görev güncellendi.")
+    return True
+
+
+def delete_task(memory, task_id):
+    with connect() as db:
+        task = db.execute(
+            "SELECT title FROM tasks WHERE id = ?",
+            (task_id,)
+        ).fetchone()
+
+        if task is None:
+            print("Bu ID ile görev bulunamadı.")
+            return False
+
+        db.execute(
+            "DELETE FROM tasks WHERE id = ?",
+            (task_id,)
+        )
+
+    print("Görev silindi:", task["title"])
+    return True
 
 
 def search_notes(memory, keyword):
@@ -266,3 +346,97 @@ def show_memory(memory):
     )
     print("Kayıtlı not sayısı:", notes_count)
     print("Kayıtlı görev sayısı:", tasks_count)
+
+
+def show_overdue_tasks(memory):
+    today = date.today().isoformat()
+
+    with connect() as db:
+        tasks = db.execute("""
+            SELECT title, due_date, priority, category
+            FROM tasks
+            WHERE completed = 0
+              AND due_date IS NOT NULL
+              AND due_date < ?
+            ORDER BY due_date ASC
+        """, (today,)).fetchall()
+
+    print("\n--- GECİKEN GÖREVLER ---")
+
+    if not tasks:
+        print("Geciken görev bulunmuyor.")
+        return
+
+    for task in tasks:
+        print(
+            f"- {task['title']} | Son tarih: {task['due_date']} "
+            f"| Öncelik: {task['priority']} "
+            f"| Kategori: {task['category']}"
+        )
+
+
+def show_daily_summary(memory):
+    today = date.today().isoformat()
+
+    with connect() as db:
+        overdue = db.execute("""
+            SELECT title, due_date, priority
+            FROM tasks
+            WHERE completed = 0
+              AND due_date < ?
+            ORDER BY due_date
+        """, (today,)).fetchall()
+
+        due_today = db.execute("""
+            SELECT title, priority
+            FROM tasks
+            WHERE completed = 0
+              AND due_date = ?
+            ORDER BY priority
+        """, (today,)).fetchall()
+
+        upcoming = db.execute("""
+            SELECT title, due_date, priority
+            FROM tasks
+            WHERE completed = 0
+              AND due_date > ?
+            ORDER BY due_date
+            LIMIT 5
+        """, (today,)).fetchall()
+
+        important = db.execute("""
+            SELECT title, priority, due_date
+            FROM tasks
+            WHERE completed = 0
+              AND priority IN ('yuksek', 'kritik')
+            ORDER BY
+                CASE priority
+                    WHEN 'kritik' THEN 1
+                    WHEN 'yuksek' THEN 2
+                END,
+                due_date
+        """).fetchall()
+
+    print("\n========== JARVIS GÜNLÜK ÖZET ==========")
+    print("Tarih:", today)
+
+    print("\nGECİKEN GÖREVLER:", len(overdue))
+    for task in overdue:
+        print("-", task["title"], "|", task["due_date"],
+              "|", task["priority"])
+
+    print("\nBUGÜNÜN GÖREVLERİ:", len(due_today))
+    for task in due_today:
+        print("-", task["title"], "|", task["priority"])
+
+    print("\nYAKLAŞAN GÖREVLER:", len(upcoming))
+    for task in upcoming:
+        print("-", task["title"], "|", task["due_date"],
+              "|", task["priority"])
+
+    print("\nYÜKSEK VE KRİTİK ÖNCELİKLİ GÖREVLER:", len(important))
+    for task in important:
+        print("-", task["title"], "|", task["priority"],
+              "|", task["due_date"] or "Tarih yok")
+
+    print("\n========================================")

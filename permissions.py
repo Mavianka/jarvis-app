@@ -6,16 +6,20 @@ ACTIONS = {
     "search_tasks": "A",
     "list_categories": "A",
     "read_upcoming_tasks": "A",
+    "read_overdue_tasks": "A",
+    "read_daily_summary": "A",
 
     "add_task": "B",
     "add_note": "B",
     "complete_task": "B",
+    "edit_task": "B",
 
     "modify_calendar": "C",
     "send_message": "C",
     "send_email": "C",
 
     "delete_file": "D",
+    "delete_task": "D",
     "make_purchase": "D",
     "change_security_settings": "D",
 
