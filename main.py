@@ -1,7 +1,9 @@
 from datetime import datetime
 from memory import load_memory, add_note, show_memory, add_task, show_tasks, complete_task
+from permissions import request_permission
 
-VERSION = "0.3"
+VERSION = "0.4"
+
 
 def show_welcome():
     print("=" * 40)
@@ -15,6 +17,7 @@ def show_welcome():
     print("Görevleri görmek için: gorevler")
     print("Çıkış için: cikis")
     print("=" * 40)
+
 
 def process_command(command, memory):
     command = command.strip()
@@ -38,31 +41,34 @@ def process_command(command, memory):
         print("Tarih:", datetime.now().strftime("%d.%m.%Y"))
 
     elif lower == "hafiza":
-        show_memory(memory)
+        if request_permission("read_memory"):
+            show_memory(memory)
 
     elif lower.startswith("not ekle:"):
         note = command[len("not ekle:"):].strip()
-        if note:
+        if note and request_permission("add_note"):
             add_note(memory, note)
             print("Not kaydedildi.")
-        else:
+        elif not note:
             print("Not metni boş olamaz.")
 
     elif lower.startswith("gorev ekle:"):
         task = command[len("gorev ekle:"):].strip()
-        if task:
+        if task and request_permission("add_task"):
             add_task(memory, task)
             print("Görev kaydedildi.")
-        else:
+        elif not task:
             print("Görev metni boş olamaz.")
 
     elif lower == "gorevler":
-        show_tasks(memory)
+        if request_permission("read_tasks"):
+            show_tasks(memory)
 
     elif lower.startswith("tamamla:"):
         try:
             number = int(command.split(":", 1)[1].strip())
-            complete_task(memory, number)
+            if request_permission("complete_task"):
+                complete_task(memory, number)
         except ValueError:
             print("Geçerli bir görev numarası yaz.")
 
@@ -74,6 +80,7 @@ def process_command(command, memory):
 
     return True
 
+
 def main():
     memory = load_memory()
     show_welcome()
@@ -84,6 +91,7 @@ def main():
         running = process_command(command, memory)
 
     print("JARVIS kapatılıyor.")
+
 
 if __name__ == "__main__":
     main()
