@@ -13,6 +13,10 @@ ACTIONS = {
     "add_note": "B",
     "complete_task": "B",
     "edit_task": "B",
+    "create_backup": "B",
+    "list_backups": "A",
+    "verify_backup": "A",
+    "restore_backup": "D",
 
     "modify_calendar": "C",
     "send_message": "C",

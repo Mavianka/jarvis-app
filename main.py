@@ -19,9 +19,10 @@ from memory import (
 
 from permissions import request_permission
 from error_handler import log_error
+from backup_manager import create_backup, list_backups, verify_backup, restore_backup
 import sqlite3
 
-VERSION = "0.8"
+VERSION = "0.9"
 
 
 def show_welcome():
@@ -44,6 +45,10 @@ def show_welcome():
     print("Gecikenler: gecikenler")
     print("Görev ara: gorev ara: kelime")
     print("Kategoriler: kategori listele")
+    print("Yedek oluştur: yedek olustur")
+    print("Yedekleri listele: yedekler")
+    print("Yedek doğrula: yedek dogrula: YEDEK_ADI")
+    print("Yedekten geri yükle: yedek geri yukle: YEDEK_ADI")
     print("Çıkış: cikis")
     print("=" * 45)
 
@@ -184,6 +189,29 @@ def process_command(command, memory):
                 complete_task(memory, number)
         except ValueError:
             print("Geçerli bir görev numarası yaz.")
+
+
+    elif lower == "yedek olustur":
+        if request_permission("create_backup"):
+            create_backup()
+
+    elif lower == "yedekler":
+        if request_permission("list_backups"):
+            list_backups()
+
+    elif lower.startswith("yedek dogrula:"):
+        backup_name = command.split(":", 1)[1].strip()
+        if not backup_name:
+            print("Yedek adı boş olamaz.")
+        elif request_permission("verify_backup"):
+            verify_backup(backup_name)
+
+    elif lower.startswith("yedek geri yukle:"):
+        backup_name = command.split(":", 1)[1].strip()
+        if not backup_name:
+            print("Yedek adı boş olamaz.")
+        elif request_permission("restore_backup"):
+            restore_backup(backup_name)
 
     elif lower == "cikis":
         return False
