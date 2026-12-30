@@ -26,6 +26,7 @@ ACTIONS = {
     "delete_task": "D",
     "make_purchase": "D",
     "change_security_settings": "D",
+    "manage_agent_lifecycle": "C",
 
     "unauthorized_access": "E",
     "steal_data": "E",

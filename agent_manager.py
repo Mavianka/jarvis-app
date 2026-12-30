@@ -128,20 +128,8 @@ def get_agent(agent_id):
 
 
 def set_agent_status(agent_id, status):
-    """Ajanı etkinleştirir veya devre dışı bırakır."""
-    if status not in ("active", "inactive"):
-        return False
-
-    agents = load_agents()
-
-    for agent in agents:
-        if agent["id"] == agent_id:
-            agent["status"] = status
-            save_agents(agents)
-            return True
-
+    """Eski doğrudan durum değiştirme yolu güvenlik nedeniyle kapalıdır."""
     return False
-
 
 def remove_agent(agent_id):
     """Ajan kaydını siler."""

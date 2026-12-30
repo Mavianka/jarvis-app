@@ -1,0 +1,26 @@
+[project]
+name = "jarvis"
+version = "0.1.0"
+description = "JARVIS Merkeziyetsiz Yapay Zekâ Organizması"
+dependencies = [
+    "flet>=0.25.0",
+]
+
+[tool.flet]
+org = "com.jarvis"
+product = "JARVIS"
+company = "JARVIS"
+build_number = 1
+
+[tool.flet.app]
+path = "."
+module = "app"
+exclude = [
+    "backups",
+    "tests",
+    "logs",
+    ".git",
+    "__pycache__",
+    "jarvis_tree.txt",
+    "=",
+]

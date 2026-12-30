@@ -43,7 +43,7 @@ CALISMA KURALLARI
 """.strip()
 
 
-def execute_task(task_id, provider="gemini", model=None):
+def execute_task(task_id, provider="gemini", model=None, lifecycle=None):
     """Atanmis bir gorevi uzman yapay zeka ajanina yurutur."""
 
     task = get_task(task_id)
@@ -77,6 +77,14 @@ def execute_task(task_id, provider="gemini", model=None):
             "message": "Atanan etkin ajan bulunamadi."
         }
 
+    if lifecycle is not None:
+        lifecycle_state = lifecycle.get_state(agent_id)
+        if lifecycle_state is None or lifecycle_state.get("state") != "active":
+            return {
+                "success": False,
+                "message": "Ajan yaşam döngüsü yürütmeye izin vermiyor."
+            }
+
     if agent.get("specialty", "").casefold() != task.get(
         "specialty", ""
     ).casefold():
@@ -96,7 +104,8 @@ def execute_task(task_id, provider="gemini", model=None):
         response = generate_response(
             prompt,
             provider=provider,
-            model=model
+            model=model,
+            fallback=True,
         )
 
         if not response.get("success"):
@@ -130,6 +139,9 @@ def execute_task(task_id, provider="gemini", model=None):
             "agent": agent.get("name"),
             "provider": response.get("provider"),
             "model": response.get("model"),
+            "duration": response.get("duration"),
+            "fallback_used": response.get("fallback_used", False),
+            "previous_failures": response.get("previous_failures", []),
             "result": result
         }
 

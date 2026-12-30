@@ -63,6 +63,9 @@ def split_content(text):
 
 
 def process_command(command, memory):
+    from core.cli_bridge import handle_core_command
+    if handle_core_command(command):
+        return True
     command = command.strip()
     lower = command.lower()
 

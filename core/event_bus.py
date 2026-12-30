@@ -8,8 +8,9 @@ from pathlib import Path
 class EventBus:
     """JARVIS modulleri arasinda olay tabanli iletisim."""
 
-    def __init__(self, log_file=None):
+    def __init__(self, log_file=None, data_store=None):
         self.log_file = Path(log_file) if log_file else None
+        self.data_store = data_store
         self._subscribers = {}
         self._lock = threading.RLock()
 
@@ -58,11 +59,18 @@ class EventBus:
             "causation_id": causation_id
         }
 
+        warnings = []
         with self._lock:
+            if self.data_store is not None:
+                self.data_store.record_event(event)
+
             if self.log_file:
-                self.log_file.parent.mkdir(parents=True, exist_ok=True)
-                with self.log_file.open("a", encoding="utf-8") as file:
-                    file.write(json.dumps(event, ensure_ascii=False) + "\n")
+                try:
+                    self.log_file.parent.mkdir(parents=True, exist_ok=True)
+                    with self.log_file.open("a", encoding="utf-8") as file:
+                        file.write(json.dumps(event, ensure_ascii=False) + "\n")
+                except Exception as error:
+                    warnings.append(type(error).__name__)
 
             callbacks = list(self._subscribers.get(event_type, {}).values())
             callbacks += list(self._subscribers.get("*", {}).values())
@@ -78,10 +86,23 @@ class EventBus:
             "success": True,
             "event": event,
             "delivered": len(callbacks) - len(errors),
-            "errors": errors
+            "errors": errors,
+            "warnings": warnings
         }
 
-    def read_events(self, event_type=None):
+    def read_events(self, event_type=None, limit=100):
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("Limit pozitif bir tam sayi olmalidir.")
+        if event_type is not None and (
+            not isinstance(event_type, str) or not event_type.strip()
+        ):
+            raise ValueError("Gecersiz olay turu.")
+        if self.data_store is not None:
+            return self.data_store.read_events(
+                event_type=event_type,
+                limit=limit,
+            )
+
         if not self.log_file or not self.log_file.exists():
             return []
 
@@ -94,4 +115,6 @@ class EventBus:
                     event = json.loads(line)
                     if event_type is None or event.get("event_type") == event_type:
                         events.append(event)
+                        if len(events) >= limit:
+                            break
         return events
