@@ -17,11 +17,13 @@ jobs:
         uses: flet-dev/flet-build-action@v1
         with:
           target: apk
+          output-directory: build/apk
+          archive-output: false
           build-number: ${{ github.run_number }}
 
-      - name: APK Artifact Yükle
+      - name: APK Artifact Yukle
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-apk
-          path: ${{ steps.build.outputs.artifact-path }}
-          archive: false
+          path: build/apk
+          if-no-files-found: error
